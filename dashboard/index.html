@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Urban Heat Rover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#060D1F;--navy:#0A1628;--card:#0D1E35;--teal:#00D4FF;--green:#00FF88;--amber:#FFAA00;--red:#FF4466;--muted:#4A6080;--dim:#8FA3BB;--white:#E8EDF5;--border:rgba(0,212,255,0.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--white);font-family:'Exo 2',sans-serif;font-size:14px;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px)}
+.topbar{position:sticky;top:0;z-index:100;background:rgba(6,13,31,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--teal);letter-spacing:3px}
+.logo span{color:var(--white);opacity:.5;font-size:10px;display:block;letter-spacing:2px;margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.status-item{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot-yellow{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.dot-red{background:var(--red);box-shadow:0 0 6px var(--red)}
+#clk{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--teal)}
+#alert-bar{display:none;background:rgba(42,10,10,0.95);border-bottom:1px solid var(--red);color:var(--red);padding:8px 20px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;text-align:center;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+#fb-bar{background:rgba(0,212,255,0.05);border-bottom:1px solid var(--border);padding:5px 20px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);display:flex;align-items:center;gap:8px}
+#fb-bar .dot{width:6px;height:6px}
+.nav{background:var(--navy);border-bottom:1px solid var(--border);padding:0 20px;display:flex;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nb{padding:12px 16px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);cursor:pointer;border:none;border-bottom:2px solid transparent;background:none;white-space:nowrap;transition:color .2s}
+.nb.active{color:var(--teal);border-bottom-color:var(--teal)}
+.nb:hover{color:var(--white)}
+.main{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:1100px){.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.g5{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+@media(max-width:500px){.g5{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px;transition:border-color .3s;animation:fadeIn .4s ease both}
+.card:hover{border-color:rgba(0,212,255,0.25)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.g5 .card:nth-child(1){animation-delay:.05s}.g5 .card:nth-child(2){animation-delay:.1s}.g5 .card:nth-child(3){animation-delay:.15s}.g5 .card:nth-child(4){animation-delay:.2s}.g5 .card:nth-child(5){animation-delay:.25s}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ct{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px}
+.badge{padding:2px 8px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:9px;font-weight:600;letter-spacing:1px}
+.bb{background:#0A2540;color:var(--teal);border:1px solid rgba(0,212,255,.3)}
+.bg{background:#0A2018;color:var(--green);border:1px solid rgba(0,255,136,.3)}
+.br{background:#2A0A0A;color:var(--red);border:1px solid rgba(255,68,102,.3)}
+.by{background:#2A1A00;color:var(--amber);border:1px solid rgba(255,170,0,.3)}
+.mv{font-family:'Share Tech Mono',monospace;font-size:28px;font-weight:700;letter-spacing:-1px;line-height:1}
+.mu{font-size:12px;color:var(--muted);margin-left:3px}
+.ms{font-size:11px;color:var(--muted);margin-top:5px}
+.hot{color:var(--red)}.warm{color:var(--amber)}.ok{color:var(--green)}.info{color:var(--teal)}
+.rb{margin-top:10px;background:#060D1F;border-radius:2px;height:3px;overflow:hidden}
+.rf{height:3px;border-radius:2px;transition:width 1.2s ease}
+.map-area{background:#040B18;border-radius:6px;position:relative;overflow:hidden;height:220px;border:1px solid var(--border)}
+.rdot{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--teal);border:2px solid #fff;transform:translate(-50%,-50%);z-index:10}
+.rping{position:absolute;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--teal);transform:translate(-50%,-50%);animation:ping 1.5s infinite;z-index:9}
+@keyframes ping{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.5)}}
+.hz{position:absolute;border-radius:50%;pointer-events:none;transition:all .5s}
+.mleg{position:absolute;bottom:8px;right:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:4px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted)}
+.ld{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.mco{position:absolute;top:8px;left:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--teal)}
+.map-grid{position:absolute;inset:0;opacity:.06;pointer-events:none}
+.lr{display:flex;justify-content:space-between;font-size:11px;border-bottom:1px solid rgba(255,255,255,.04);padding:6px 0}
+.lk{color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px}
+.lv{color:var(--teal);font-family:'Share Tech Mono',monospace;font-size:11px}
+.zt{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}
+.zt th{color:var(--muted);padding:7px 8px;text-align:left;border-bottom:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;font-weight:400}
+.zt td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.03);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Share Tech Mono',monospace}
+.zt tr:hover td{background:rgba(0,212,255,.04)}
+.rp{padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600;font-family:'Share Tech Mono',monospace;letter-spacing:1px}
+.rc{background:#2A0A0A;color:var(--red);border:1px solid rgba(255,68,102,.3)}
+.rh{background:#2A1500;color:#FF8800;border:1px solid rgba(255,136,0,.3)}
+.rm{background:#1A1A00;color:#FFCC00;border:1px solid rgba(255,204,0,.3)}
+.rl{background:#0A1A0A;color:var(--green);border:1px solid rgba(0,255,136,.3)}
+.sl{display:flex;flex-direction:column;gap:8px}
+.si{padding:10px 12px;background:rgba(0,0,0,.2);border-radius:6px;border-left:3px solid;transition:border-color .3s}
+.sig{border-color:var(--green)}.sib{border-color:var(--teal)}.siy{border-color:var(--amber)}
+.sit{font-size:13px;color:var(--white);font-weight:600;margin-bottom:3px}
+.sis{font-size:11px;color:var(--dim)}
+.er{display:flex;gap:8px;flex-wrap:wrap}
+.eb{padding:9px 16px;font-family:'Share Tech Mono',monospace;font-size:10px;border-radius:5px;cursor:pointer;letter-spacing:1px;border:1px solid;transition:all .2s;background:transparent}
+.ec{color:var(--green);border-color:rgba(0,255,136,.3)}.ec:hover{background:rgba(0,255,136,.08);border-color:var(--green)}
+.ej{color:var(--teal);border-color:rgba(0,212,255,.3)}.ej:hover{background:rgba(0,212,255,.08);border-color:var(--teal)}
+.ep{color:#AA88FF;border-color:rgba(170,136,255,.3)}.ep:hover{background:rgba(170,136,255,.08);border-color:#AA88FF}
+.em{margin-top:10px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)}
+.sl-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px}
+.chart-wrap{background:#040B18;border-radius:6px;padding:10px;border:1px solid var(--border)}
+.leaflet-popup-content-wrapper{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important}
+.leaflet-popup-content{margin:0!important}
+.leaflet-popup-tip-container{display:none!important}
+.heat-popup .leaflet-popup-content-wrapper{background:transparent!important}
+.leaflet-control-zoom{border:1px solid rgba(0,212,255,0.2)!important;background:rgba(13,30,53,0.9)!important}
+.leaflet-control-zoom a{color:#00D4FF!important;background:rgba(13,30,53,0.9)!important;border-bottom-color:rgba(0,212,255,0.2)!important}
+.leaflet-control-zoom a:hover{background:rgba(0,212,255,0.1)!important}
+.leaflet-tile-pane{filter:brightness(0.85) saturate(0.7) hue-rotate(180deg) invert(1) hue-rotate(180deg)}
+#map-modal{display:none}
+</style>
+</head>
+<body>
+
+<div id="alert-bar">ROVER SAFETY ALERT — TILT DETECTED — MOTORS STOPPED</div>
+<div id="fb-bar">
+  <span class="dot dot-yellow" id="fb-dot"></span>
+  <span id="fb-msg">Initialising Firebase connection...</span>
+</div>
+<div class="topbar">
+  <div>
+    <div class="logo">URBAN HEAT ROVER<span>SURVEILLANCE ROVER · HEAT REFERENCE</span></div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-item"><span class="dot dot-red" id="rdot"></span><span id="rst">CONNECTING...</span></div>
+    <div class="status-item"><span class="dot dot-green"></span><span>BASE STATION</span></div>
+    <div id="clk">--:--:--</div>
+  </div>
+</div>
+<div class="nav">
+  <button class="nb active" onclick="nav(this)">OVERVIEW</button>
+  <button class="nb" onclick="nav(this)">HEAT MAP</button>
+  <button class="nb" onclick="nav(this)">SENSORS</button>
+  <button class="nb" onclick="nav(this)">ZONES</button>
+  <button class="nb" onclick="nav(this)">MITIGATION</button>
+  <button class="nb" onclick="nav(this)">EXPORT</button>
+</div>
+<div class="main">
+  <div class="g5">
+    <div class="card"><div class="ch"><span class="ct">TEMPERATURE</span><span class="badge br">DHT22</span></div><div class="mv hot" id="vt">--<span class="mu">°C</span></div><div class="ms" id="st2">Waiting...</div><div class="rb"><div class="rf" id="bt" style="width:0%;background:var(--red)"></div></div></div>
+    <div class="card"><div class="ch"><span class="ct">HUMIDITY</span><span class="badge bb">DHT22</span></div><div class="mv info" id="vh">--<span class="mu">%</span></div><div class="ms" id="sh">Waiting...</div><div class="rb"><div class="rf" id="bh" style="width:0%;background:var(--teal)"></div></div></div>
+    <div class="card"><div class="ch"><span class="ct">AIR QUALITY</span><span class="badge by">MQ-135</span></div><div class="mv warm" id="va">--<span class="mu">AQI</span></div><div class="ms" id="sa">Waiting...</div><div class="rb"><div class="rf" id="ba" style="width:0%;background:var(--amber)"></div></div></div>
+    <div class="card"><div class="ch"><span class="ct">CO LEVEL</span><span class="badge br">MQ-7</span></div><div class="mv hot" id="vc">--<span class="mu">ppm</span></div><div class="ms" id="sc">Waiting...</div><div class="rb"><div class="rf" id="bc" style="width:0%;background:var(--red)"></div></div></div>
+    <div class="card"><div class="ch"><span class="ct">HEAT RISK INDEX</span><span class="badge br">COMPUTED</span></div><div class="mv hot" id="vr">--<span class="mu">/10</span></div><div class="ms" id="sr" style="color:var(--red)">WAITING</div><div class="rb"><div class="rf" id="br2" style="width:0%;background:var(--red)"></div></div></div>
+  </div>
+  <div class="g3">
+    <div class="card" style="padding:10px">
+      <div class="ch" style="margin-bottom:8px">
+        <span class="ct">LIVE HEAT MAP — ROVER TRACK</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="badge bg" id="gbadge">GPS SEARCHING</span>
+          <button onclick="openFullMap()" style="padding:3px 10px;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--teal);background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.3);border-radius:3px;cursor:pointer">FULLSCREEN</button>
+        </div>
+      </div>
+      <div id="leaflet-map" style="height:220px;border-radius:6px;overflow:hidden;border:1px solid var(--border)"></div>
+    </div>
+
+    <!-- FULLSCREEN MAP MODAL -->
+    <div id="map-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);flex-direction:column">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--navy);border-bottom:1px solid var(--border)">
+        <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--teal);letter-spacing:2px">URBAN HEAT ROVER — FULL MAP VIEW</span>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)" id="modal-coords">--</span>
+          <button onclick="closeFullMap()" style="padding:4px 14px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--red);background:rgba(255,68,102,0.08);border:1px solid rgba(255,68,102,0.3);border-radius:3px;cursor:pointer;letter-spacing:1px">CLOSE</button>
+        </div>
+      </div>
+      <div id="leaflet-map-full" style="flex:1;min-height:0"></div>
+      <div style="padding:8px 20px;background:var(--navy);border-top:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)"><div style="width:12px;height:12px;border-radius:50%;background:#ff2200;opacity:.8"></div>Critical (HRI 8–10)</div>
+        <div style="display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)"><div style="width:12px;height:12px;border-radius:50%;background:#ff8800;opacity:.8"></div>High (HRI 6–7)</div>
+        <div style="display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)"><div style="width:12px;height:12px;border-radius:50%;background:#ffcc00;opacity:.8"></div>Medium (HRI 4–5)</div>
+        <div style="display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)"><div style="width:12px;height:12px;border-radius:50%;background:#00ff88;opacity:.8"></div>Safe (HRI 0–3)</div>
+        <div style="display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--teal)"><div style="width:12px;height:12px;border-radius:50%;background:#00d4ff;border:2px solid #fff"></div>Rover position</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">LORA LINK</span><span class="badge bg" id="lbadge">WAITING</span></div>
+      <div class="lr"><span class="lk">MODULE</span><span class="lv">RA-02 SX1278</span></div>
+      <div class="lr"><span class="lk">FREQUENCY</span><span class="lv">868 MHz</span></div>
+      <div class="lr"><span class="lk">RSSI</span><span class="lv" id="rssi">-- dBm</span></div>
+      <div class="lr"><span class="lk">SNR</span><span class="lv" id="snr">-- dB</span></div>
+      <div class="lr"><span class="lk">PACKETS RX</span><span class="lv" id="pkts">0</span></div>
+      <div class="lr"><span class="lk">LAST RECV</span><span class="lv" id="lrx">never</span></div>
+      <div class="lr"><span class="lk">PACKET ID</span><span class="lv" id="pid">--</span></div>
+      <div class="lr"><span class="lk">FIREBASE</span><span class="lv ok" id="fb-pkt">live</span></div>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">ROVER STATUS</span><span class="badge bb">MPU6050</span></div>
+      <div class="lr"><span class="lk">TILT X</span><span class="lv ok" id="tx">--°</span></div>
+      <div class="lr"><span class="lk">TILT Y</span><span class="lv ok" id="ty">--°</span></div>
+      <div class="lr"><span class="lk">ORIENTATION</span><span class="lv ok" id="ori">WAITING</span></div>
+      <div class="lr"><span class="lk">SAFETY</span><span class="lv ok" id="saf">WAITING</span></div>
+      <div class="lr"><span class="lk">GPS FIX</span><span class="lv" id="gfix">SEARCHING</span></div>
+      <div class="lr"><span class="lk">COORDINATES</span><span class="lv" id="gcoo">--</span></div>
+      <div class="lr"><span class="lk">MQ-2 RAW</span><span class="lv" id="mq2r">--</span></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="sl-lbl">Zone heat risk — current scan</div>
+      <table class="zt"><thead><tr><th>ZONE</th><th>TEMP</th><th>AQI</th><th>HRI</th><th>STATUS</th></tr></thead>
+      <tbody id="zbody"><tr><td colspan="5" style="color:var(--muted);text-align:center;padding:16px">Waiting for Firebase data...</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <div class="sl-lbl">Mitigation recommendations</div>
+      <div class="sl">
+        <div class="si sig"><div class="sit">Tree canopy planting</div><div class="sis">30% cover reduces temp by 3–5°C in hot zones</div></div>
+        <div class="si sib"><div class="sit">Cool rooftop coating</div><div class="sis">Reflective paint reduces surface temp by 8°C</div></div>
+        <div class="si siy"><div class="sit">Shaded pedestrian paths</div><div class="sis">Shade structures cut outdoor heat exposure risk</div></div>
+        <div class="si sig"><div class="sit">Water misting stations</div><div class="sis">Evaporative cooling at peak hours 11am–3pm</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="sl-lbl">Temperature + humidity history — last 20 readings</div>
+      <div class="chart-wrap"><canvas id="histChart" height="140"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">EXPORT DATA</span></div>
+      <div class="er">
+        <button class="eb ec" onclick="xCSV('all')">CSV — ALL READINGS</button>
+        <button class="eb ec" onclick="xCSV('zone')">CSV — ZONE SUMMARY</button>
+        <button class="eb ej" onclick="xJSON('full')">JSON — FULL DATASET</button>
+        <button class="eb ej" onclick="xJSON('lora')">JSON — LORA PACKETS</button>
+        <button class="eb ep" onclick="window.print()">PDF — HEAT REPORT</button>
+      </div>
+      <div class="em">Readings: <span id="trd">0</span> &nbsp;·&nbsp; Session: <span id="ses">00:00:00</span> &nbsp;·&nbsp; Firebase: <span id="fb-count" style="color:var(--green)">--</span></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script type="module">
+import { initializeApp }    from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAnalytics }     from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
+import { getDatabase, ref, onValue, query, limitToLast }
+                             from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+// ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────
+// Get from: console.firebase.google.com → Project Settings → General → Your apps
+const firebaseConfig = {
+  apiKey:            "YOUR_API_KEY",
+  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId:         "YOUR_PROJECT_ID",
+  storageBucket:     "YOUR_PROJECT_ID.firebasestorage.app",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId:             "YOUR_APP_ID",
+  measurementId:     "YOUR_MEASUREMENT_ID",
+  databaseURL:       "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+getAnalytics(app);
+const db = getDatabase(app);
+
+// ── State
+window.allReadings = [];
+let pts=[],zmap={},pkts=0,lastMs=null,sess=0,histChart=null;
+const tH=[],hH=[],aH=[],lH=[];
+
+// ── Firebase status helper
+function fbStatus(ok, msg){
+  document.getElementById('fb-dot').className='dot '+(ok?'dot-green':'dot-yellow');
+  document.getElementById('fb-msg').textContent=msg;
+}
+
+// ── Clock
+function tick(){document.getElementById('clk').textContent=new Date().toTimeString().slice(0,8);}
+tick(); setInterval(tick,1000);
+setInterval(()=>{sess++;const m=String(Math.floor(sess/60)).padStart(2,'0'),s=String(sess%60).padStart(2,'0');document.getElementById('ses').textContent='00:'+m+':'+s;},1000);
+setInterval(()=>{if(lastMs)document.getElementById('lrx').textContent=((Date.now()-lastMs)/1000).toFixed(1)+'s ago';},500);
+
+// ── Helpers
+const hc=v=>v>=8?'hot':v>=6?'warm':v>=4?'':'ok';
+const hl=v=>v>=8?'CRITICAL RISK':v>=6?'HIGH RISK':v>=4?'MEDIUM RISK':'LOW RISK';
+const al=v=>v>=201?'Very unhealthy':v>=151?'Unhealthy':v>=101?'Sensitive groups':v>=51?'Moderate':'Good';
+const hCol=v=>v>=8?'#ff2200':v>=6?'#ff8800':v>=4?'#ffcc00':'#00ff88';
+const pill=v=>v>=8?'<span class="rp rc">CRITICAL</span>':v>=6?'<span class="rp rh">HIGH</span>':v>=4?'<span class="rp rm">MEDIUM</span>':'<span class="rp rl">LOW</span>';
+
+// ── Update UI
+function updateUI(d){
+  if(!d)return;
+  pkts++; lastMs=Date.now();
+  const hri=parseFloat(d.r)||0;
+  allReadings.push({...d,ts:new Date().toISOString()});
+  if(allReadings.length>200)allReadings.shift();
+  document.getElementById('trd').textContent=allReadings.length;
+  document.getElementById('fb-count').textContent=pkts+' readings';
+
+  document.getElementById('vt').innerHTML=d.t+'<span class="mu">°C</span>';
+  document.getElementById('st2').textContent='Feels like '+(parseFloat(d.t)+parseFloat(d.h)*0.05).toFixed(1)+'°C';
+  document.getElementById('bt').style.width=Math.min(100,(d.t/50)*100)+'%';
+
+  document.getElementById('vh').innerHTML=d.h+'<span class="mu">%</span>';
+  document.getElementById('sh').textContent=d.h>70?'High moisture stress':d.h>50?'Moderate':'Low humidity';
+  document.getElementById('bh').style.width=Math.min(100,d.h)+'%';
+
+  document.getElementById('va').innerHTML=d.a+'<span class="mu">AQI</span>';
+  document.getElementById('sa').textContent=al(d.a);
+  document.getElementById('ba').style.width=Math.min(100,(d.a/500)*100)+'%';
+
+  document.getElementById('vc').innerHTML=d.c+'<span class="mu">ppm</span>';
+  document.getElementById('sc').textContent=d.c>5?'Elevated — traffic':d.c>2?'Moderate':'Normal';
+  document.getElementById('bc').style.width=Math.min(100,(d.c/10)*100)+'%';
+
+  document.getElementById('vr').innerHTML=hri.toFixed(1)+'<span class="mu">/10</span>';
+  document.getElementById('sr').textContent=hl(hri);
+  document.getElementById('br2').style.width=(hri/10)*100+'%';
+  document.getElementById('br2').style.background=hCol(hri);
+  document.getElementById('vr').className='mv '+hc(hri);
+
+  document.getElementById('rssi').textContent=(d.rssi||'--')+' dBm';
+  document.getElementById('snr').textContent=parseFloat(d.snr||0).toFixed(1)+' dB';
+  document.getElementById('pkts').textContent=pkts+' rx';
+  document.getElementById('pid').textContent='#'+(d.i||0);
+  document.getElementById('lbadge').textContent='CONNECTED';
+  document.getElementById('lbadge').className='badge bg';
+  document.getElementById('rst').textContent='ROVER ONLINE';
+  document.getElementById('rdot').className='dot dot-green';
+
+  document.getElementById('tx').textContent=parseFloat(d.tx||0).toFixed(1)+'°';
+  document.getElementById('ty').textContent=parseFloat(d.ty||0).toFixed(1)+'°';
+  document.getElementById('mq2r').textContent=d.m||'--';
+  const safe=(d.s==1);
+  document.getElementById('ori').textContent=safe?'UPRIGHT':'TIPPED';
+  document.getElementById('ori').className='lv '+(safe?'ok':'hot');
+  document.getElementById('saf').textContent=safe?'CLEAR':'MOTORS STOPPED';
+  document.getElementById('saf').className='lv '+(safe?'ok':'hot');
+  document.getElementById('gfix').textContent=d.g?'3D LOCK':'SEARCHING';
+  document.getElementById('gfix').className='lv '+(d.g?'ok':'warm');
+  document.getElementById('alert-bar').style.display=safe?'none':'block';
+
+  if(d.g==1){
+    const la=parseFloat(d.la),lo=parseFloat(d.lo);
+    document.getElementById('mco').textContent=la.toFixed(4)+'°N  '+lo.toFixed(4)+'°E';
+    document.getElementById('gcoo').textContent=la.toFixed(4)+', '+lo.toFixed(4);
+    document.getElementById('gbadge').textContent='GPS ACTIVE';
+    document.getElementById('gbadge').className='badge bg';
+    updateMap(la,lo,hri,d.t,d.a);
+  }
+
+  zmap[d.i%10]={z:'Reading '+(parseInt(d.i||0)%10+1),t:d.t,a:d.a,r:hri.toFixed(1)};
+  let rows='';
+  Object.values(zmap).slice(-5).reverse().forEach(z=>{
+    const cl=hc(z.r);
+    rows+=`<tr><td>${z.z}</td><td class="${cl}">${z.t}°C</td><td class="${cl}">${z.a}</td><td class="${cl}">${z.r}</td><td>${pill(z.r)}</td></tr>`;
+  });
+  document.getElementById('zbody').innerHTML=rows||'<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:16px">No data yet</td></tr>';
+
+  updateChart(d.t,d.h,d.a);
+}
+
+// ── Leaflet Map Setup
+let leafMap=null, leafMapFull=null;
+let roverMarker=null, roverMarkerFull=null;
+let heatCircles=[], heatCirclesFull=[];
+let pathLine=null, pathLineFull=null;
+let pathPts=[];
+
+const tileUrl='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const tileAttr='&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>';
+
+const roverIcon = L.divIcon({
+  html:`<div style="width:16px;height:16px;border-radius:50%;background:#00D4FF;border:3px solid #fff;box-shadow:0 0 10px #00D4FF;animation:ping 1.5s infinite"></div>`,
+  className:'',iconSize:[16,16],iconAnchor:[8,8]
+});
+
+function hriLabel(v){return v>=8?'CRITICAL':v>=6?'HIGH':v>=4?'MEDIUM':'SAFE';}
+function hriTextCol(v){return v>=8?'#FF4466':v>=6?'#FF8800':v>=4?'#FFCC00':'#00FF88';}
+
+function initLeafMap(){
+  if(leafMap) return;
+  leafMap = L.map('leaflet-map',{zoomControl:true,attributionControl:false});
+  L.tileLayer(tileUrl,{attribution:tileAttr,maxZoom:19}).addTo(leafMap);
+  leafMap.setView([22.5726,88.3639],15);
+  L.control.attribution({position:'bottomleft',prefix:false}).addTo(leafMap);
+  leafMap.on('click',()=>openFullMap());
+  // Hint overlay
+  const hint=document.createElement('div');
+  hint.id='map-hint';
+  hint.style.cssText='position:absolute;bottom:36px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:#00D4FF;font-family:Share Tech Mono,monospace;font-size:10px;padding:4px 10px;border-radius:3px;pointer-events:none;z-index:1000;letter-spacing:1px';
+  hint.textContent='CLICK TO EXPAND';
+  document.getElementById('leaflet-map').appendChild(hint);
+  setTimeout(()=>{if(hint.parentNode)hint.style.display='none';},3000);
+}
+
+function initLeafMapFull(){
+  if(leafMapFull) return;
+  document.getElementById('map-modal').style.display='flex';
+  setTimeout(()=>{
+    leafMapFull = L.map('leaflet-map-full',{zoomControl:true,attributionControl:true});
+    L.tileLayer(tileUrl,{attribution:tileAttr,maxZoom:19}).addTo(leafMapFull);
+    leafMapFull.setView([22.5726,88.3639],15);
+    leafMapFull.on('mousemove',e=>{
+      document.getElementById('modal-coords').textContent=e.latlng.lat.toFixed(5)+'°N  '+e.latlng.lng.toFixed(5)+'°E';
+    });
+    // Redraw all existing points on full map
+    pathPts.forEach(p=>addPointToMap(p.lat,p.lon,p.hri,p.temp,p.aqi,true));
+    if(pathPts.length>1){
+      const coords=pathPts.map(p=>[p.lat,p.lon]);
+      pathLineFull=L.polyline(coords,{color:'#00D4FF',weight:2,opacity:0.4,dashArray:'6,4'}).addTo(leafMapFull);
+    }
+    if(pathPts.length>0){
+      const last=pathPts[pathPts.length-1];
+      roverMarkerFull=L.marker([last.lat,last.lon],{icon:roverIcon}).addTo(leafMapFull);
+      leafMapFull.setView([last.lat,last.lon],16);
+    }
+  },100);
+}
+
+function addPointToMap(lat,lon,hri,temp,aqi,fullOnly=false){
+  const col=hCol(hri), rad=Math.max(15,hri*8);
+  const popup=`<div style="background:#0D1E35;color:#E8EDF5;font-family:Share Tech Mono,monospace;font-size:11px;padding:10px 14px;border-radius:6px;border:1px solid rgba(0,212,255,0.2);min-width:160px">
+    <div style="color:${hriTextCol(hri)};font-size:13px;font-weight:700;margin-bottom:8px">${hriLabel(hri)} ZONE</div>
+    <div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:4px;margin-bottom:4px"><span style="color:#4A6080">TEMP</span><span style="color:#FF6644">${temp}°C</span></div>
+    <div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:4px;margin-bottom:4px"><span style="color:#4A6080">AQI</span><span style="color:#FFAA00">${aqi}</span></div>
+    <div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:4px;margin-bottom:4px"><span style="color:#4A6080">HRI</span><span style="color:${hriTextCol(hri)}">${parseFloat(hri).toFixed(1)}/10</span></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:#4A6080">COORDS</span><span style="color:#00D4FF;font-size:10px">${parseFloat(lat).toFixed(4)},${parseFloat(lon).toFixed(4)}</span></div>
+  </div>`;
+  if(!fullOnly && leafMap){
+    const c=L.circle([lat,lon],{radius:rad,color:col,fillColor:col,fillOpacity:0.35,weight:0}).addTo(leafMap);
+    c.bindPopup(popup,{className:'heat-popup',maxWidth:200});
+    heatCircles.push(c);
+    if(heatCircles.length>100){leafMap.removeLayer(heatCircles.shift());}
+  }
+  if(leafMapFull){
+    const c2=L.circle([lat,lon],{radius:rad,color:col,fillColor:col,fillOpacity:0.4,weight:1}).addTo(leafMapFull);
+    c2.bindPopup(popup,{className:'heat-popup',maxWidth:200});
+    heatCirclesFull.push(c2);
+  }
+}
+
+function updateMap(lat,lon,hri,temp,aqi){
+  initLeafMap();
+  pathPts.push({lat,lon,hri,temp:temp||'--',aqi:aqi||0});
+  if(pathPts.length>200)pathPts.shift();
+
+  // Add heat circle + popup on mini map
+  addPointToMap(lat,lon,hri,temp,aqi,false);
+
+  // Update rover marker on mini map
+  if(!roverMarker){
+    roverMarker=L.marker([lat,lon],{icon:roverIcon}).addTo(leafMap);
+    roverMarker.bindPopup(`<div style="background:#0D1E35;color:#00D4FF;font-family:Share Tech Mono,monospace;font-size:11px;padding:8px 12px;border-radius:6px;border:1px solid rgba(0,212,255,0.3)">ROVER HERE<br><span style="color:#8FA3BB;font-size:10px">${parseFloat(lat).toFixed(5)}, ${parseFloat(lon).toFixed(5)}</span></div>`,{className:'heat-popup'});
+  } else {
+    roverMarker.setLatLng([lat,lon]);
+    roverMarker.getPopup().setContent(`<div style="background:#0D1E35;color:#00D4FF;font-family:Share Tech Mono,monospace;font-size:11px;padding:8px 12px;border-radius:6px;border:1px solid rgba(0,212,255,0.3)">ROVER HERE<br><span style="color:#8FA3BB;font-size:10px">${parseFloat(lat).toFixed(5)}, ${parseFloat(lon).toFixed(5)}</span></div>`);
+  }
+
+  // Update path line on mini map
+  if(pathPts.length>1){
+    const coords=pathPts.map(p=>[p.lat,p.lon]);
+    if(pathLine) leafMap.removeLayer(pathLine);
+    pathLine=L.polyline(coords,{color:'#00D4FF',weight:1.5,opacity:0.35,dashArray:'5,4'}).addTo(leafMap);
+  }
+
+  // Pan mini map to rover
+  leafMap.setView([lat,lon],16,{animate:true,duration:1});
+
+  // Update full map if open
+  if(leafMapFull){
+    addPointToMap(lat,lon,hri,temp,aqi,true);
+    if(!roverMarkerFull){
+      roverMarkerFull=L.marker([lat,lon],{icon:roverIcon}).addTo(leafMapFull);
+    } else {
+      roverMarkerFull.setLatLng([lat,lon]);
+    }
+    if(pathPts.length>1){
+      const coords=pathPts.map(p=>[p.lat,p.lon]);
+      if(pathLineFull)leafMapFull.removeLayer(pathLineFull);
+      pathLineFull=L.polyline(coords,{color:'#00D4FF',weight:2,opacity:0.4,dashArray:'6,4'}).addTo(leafMapFull);
+    }
+    leafMapFull.setView([lat,lon],17,{animate:true,duration:1});
+    document.getElementById('modal-coords').textContent=parseFloat(lat).toFixed(5)+'°N  '+parseFloat(lon).toFixed(5)+'°E';
+  }
+}
+
+function openFullMap(){
+  initLeafMapFull();
+  document.getElementById('map-modal').style.display='flex';
+  setTimeout(()=>{if(leafMapFull)leafMapFull.invalidateSize();},200);
+}
+function closeFullMap(){
+  document.getElementById('map-modal').style.display='none';
+}
+// ESC key closes modal
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFullMap();});
+// Initialize map on load
+window.addEventListener('load',()=>initLeafMap());
+
+// ── Chart
+function updateChart(t,h,a){
+  tH.push(parseFloat(t)||0);hH.push(parseFloat(h)||0);aH.push(parseInt(a)||0);lH.push('#'+pkts);
+  if(tH.length>20){tH.shift();hH.shift();aH.shift();lH.shift();}
+  if(!histChart){
+    const ctx=document.getElementById('histChart').getContext('2d');
+    histChart=new Chart(ctx,{
+      type:'line',
+      data:{labels:lH,datasets:[
+        {label:'Temp °C',data:tH,borderColor:'#FF6644',backgroundColor:'rgba(255,102,68,.08)',tension:.4,pointRadius:2,borderWidth:1.5},
+        {label:'Humidity %',data:hH,borderColor:'#00D4FF',backgroundColor:'rgba(0,212,255,.05)',tension:.4,pointRadius:2,borderWidth:1.5},
+        {label:'AQI',data:aH,borderColor:'#FFAA00',backgroundColor:'rgba(255,170,0,.05)',tension:.4,pointRadius:2,borderWidth:1.5},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+        plugins:{legend:{labels:{color:'#8FA3BB',font:{size:10,family:"'Share Tech Mono'"},boxWidth:12}}},
+        scales:{x:{ticks:{color:'#4A6080',font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}},
+                y:{ticks:{color:'#4A6080',font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}}}}
+    });
+  } else {
+    histChart.data.labels=[...lH];
+    histChart.data.datasets[0].data=[...tH];
+    histChart.data.datasets[1].data=[...hH];
+    histChart.data.datasets[2].data=[...aH];
+    histChart.update('none');
+  }
+}
+
+// ── Firebase listener — rover/latest (written by ESP32 Base)
+try {
+  fbStatus(false,'Connecting to Firebase Realtime Database...');
+  const latestRef = ref(db,'rover/latest');
+  onValue(latestRef, snap=>{
+    const data=snap.val();
+    if(data){
+      fbStatus(true,'Firebase LIVE — data streaming from rover');
+      updateUI(data);
+    } else {
+      fbStatus(true,'Firebase connected — waiting for rover to come online');
+    }
+  }, err=>{
+    fbStatus(false,'Firebase error: '+err.message);
+    document.getElementById('rst').textContent='NO SIGNAL';
+    document.getElementById('rdot').className='dot dot-red';
+  });
+} catch(e){
+  fbStatus(false,'Firebase init failed: '+e.message);
+}
+
+// ── Nav
+window.nav=b=>{document.querySelectorAll('.nb').forEach(x=>x.classList.remove('active'));b.classList.add('active');};
+
+// ── Export
+window.xCSV=t=>{
+  let c='timestamp,latitude,longitude,temperature_c,humidity_pct,aqi,co_ppm,heat_risk_index\n';
+  allReadings.forEach(r=>c+=`${r.ts},${r.la},${r.lo},${r.t},${r.h},${r.a},${r.c},${r.r}\n`);
+  dl(c,'text/csv',(t==='zone'?'zone_summary':'rover_readings')+'.csv');
+};
+window.xJSON=t=>{
+  const d={session:{date:new Date().toISOString().slice(0,10),packets:pkts,rover:'ESP32#1',base:'ESP32#2',lora:'RA-02 868MHz',firebase:'urban-rover-57402'},readings:allReadings};
+  dl(JSON.stringify(d,null,2),'application/json',(t==='lora'?'lora_packets':'full_dataset')+'.json');
+};
+function dl(data,mime,name){const b=new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
+</script>
+
+</body>
+</html>
