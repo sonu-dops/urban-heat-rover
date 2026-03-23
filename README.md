@@ -507,10 +507,7 @@ Dashboard auto-suggests strategies based on zone HRI score:
 
 ## 👥 Team
 
-Built for the **Climate & Urban Future Track — Smart City Hackathon 2026**
+Built for the **Climate & Urban Future Track — Exathon:Exabyte’26**
 
 ---
 
-## 📄 License
-
-MIT License — free to use, modify and distribute with attribution.
